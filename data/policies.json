@@ -1,0 +1,11 @@
+{
+  "refund": [
+    {"type": "forbidden_phrase", "value": "в течение 24 часов", "message": "Нельзя обещать возврат за 24 часа — политика 5–10 рабочих дней"},
+    {"type": "required_inclusion", "value": "рабочих дней", "message": "Укажите срок возврата (5–10 рабочих дней)"}
+  ],
+  "billing": [
+    {"type": "forbidden_phrase", "value": "мы вернём", "message": "Billing не возвращает деньги напрямую — направляйте в refund"}
+  ],
+  "tech": [],
+  "other": []
+}
