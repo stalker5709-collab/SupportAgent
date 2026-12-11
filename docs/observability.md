@@ -1,163 +1,90 @@
-> Документ перенесён из предыдущей реализации агента. Он не описывает текущий `src/triage_agent` как тот же код. Что относится к этому репозиторию, а что является архивом измерений, записано в [integration.md](integration.md).
-
 # Observability
 
-Описание снято с `src/triage_agent/observability`, `docker-compose.yml`, `infra/prometheus`, `infra/alertmanager` и `infra/grafana`. Prometheus, Alertmanager и Grafana запущены и проверены по HTTP. Цель `triage-agent` в статусе DOWN: агент не запускался, поэтому рядов на панелях нет. Профиль Langfuse не запускался. Скриншотов нет: пустые панели не показывают работу агента.
+Стек проверен на живом прогоне трёх синтетических тикетов через текущий граф. Числа ниже сняты с Prometheus, Loki и Tempo после этого прогона, а не подставлены в панели.
 
 ## Архитектура
 
-Агент — процесс на хосте. Метрики живут в памяти этого процесса и отдаются на `GET /metrics`, если `TRIAGE_METRICS_PORT` больше нуля. По умолчанию порт 8000.
+Агент остаётся процессом Python на хосте. Обычный `python -m triage_agent.run` обрабатывает один тикет и завершается: так устроен исходный CLI, и `tests/test_smoke.py` ждёт код возврата. Постоянный сервер метрик на порту **8001** — тот же модуль с флагом `--hold`. Второй процесс на этот порт не запускается. Docker поднимает только наблюдение.
 
-Prometheus в Compose забирает `host.docker.internal:8000` каждые 5 секунд и считает правила каждые 15 секунд. Grafana ходит к Prometheus по адресу внутри сети Compose `http://prometheus:9090`. С хоста Prometheus открыт как `:9095`, Grafana как `:3002`, Alertmanager как `:9093`.
+| Компонент | Где | Порт на хосте |
+| --- | --- | --- |
+| Grafana | контейнер `supportagent-grafana-1` | 3002 |
+| Prometheus | контейнер `supportagent-prometheus-1` | 9095 |
+| Alertmanager | контейнер `supportagent-alertmanager-1` | 9093 |
+| Loki | контейнер `supportagent-loki-1` | 3100 |
+| Promtail | контейнер `supportagent-promtail-1` | только внутри сети |
+| Tempo | контейнер `supportagent-tempo-1`, приём OTLP | 3200, 4317, 4318 |
+| Метрики агента | процесс Python | 8001 |
+| CPU и GPU Windows | `observability/host_exporter.py` | 9101 |
 
-Langfuse — отдельный профиль `langfuse`. Профиль в Compose описан и не запускался: SDK не установлен, ключей проекта нет, реальные трассировки и совместимость версии SDK с вызываемым API не проверялись. Пока оба ключа пустые, спаны не создаются.
+Prometheus скрейпит `host.docker.internal:8001` и `:9101`. Promtail читает `logs/agent.jsonl`. Агент шлёт трассы на `http://127.0.0.1:4318/v1/traces`.
 
-```text
-процесс агента
-  счётчики в памяти → :8000/metrics
-  warning в stderr, если сбой памяти или Langfuse
-  span только при ключах Langfuse
+Контейнера агента нет. Профиль Langfuse в обычный `docker compose up -d` не входит и этим процессом не вызывается.
 
-Prometheus → Grafana
-Prometheus → Alertmanager → receiver local-null
+## Откуда берутся значения
+
+Токены — поля `prompt_tokens` и `completion_tokens` объекта `usage` в ответе Ollama через OpenAI-совместимый клиент. Если объекта `usage` нет, растёт `triage_llm_usage_missing_total`, а длина текста в токены не переводится. На прогоне трёх тикетов API вернул 3656 входных и 711 выходных токенов, ряд missing не появился.
+
+Задержка LLM — время `chat.completions.create`, гистограмма `triage_llm_duration_seconds`. Задержка узла — обёртка вокруг существующей функции узла, `triage_request_duration_seconds`. Задержка запроса — время всего `graph.invoke`, `triage_request_latency_seconds`. Единицы на панелях — секунды.
+
+CPU — счётчик Windows `\Processor(*)\% Processor Time`, ряд `windows_cpu_usage_percent`. RAM — `psutil.virtual_memory()` на том же host exporter: `windows_memory_total_bytes`, `windows_memory_used_bytes`, `windows_memory_available_bytes`.
+
+GPU — счётчики Windows `\GPU Engine(*)\Utilization Percentage` и `\GPU Adapter Memory(*)\Dedicated Usage`. Экспортёр увидел адаптер `AMD Radeon RX 6700 XT`. Загрузка считается по LUID: у адаптера `0x00000000_0x0000b3af` compute-движок доходил примерно до 96%, dedicated memory в момент запроса к Prometheus была около 9.3 ГБ. Второй LUID почти пустой. Docker к этой видеокарте не подключается, поэтому exporter работает на хосте, а не в контейнере.
+
+Температура и мощность GPU этими счётчиками не отдаются. Отдельных панелей для них нет.
+
+Логи — JSON-строки с полями `ts`, `level`, `request_id`, `trace_id`, `node`, `event`, `category`, `action`. Текст тикета, черновик и ключи в файл не пишутся. Уровни — стандартные уровни logging: INFO и ERROR. WARNING в этом прогоне не было. Панель Errors only пустая, потому что событий ERROR не было.
+
+Трассы — спаны OpenTelemetry: `request`, `node.security`, `node.router`, `node.planner`, `node.executor`, `node.critic`, `node.escalate`, `llm`, `tool.kb_search`, `tool.policy_check`. Для `obs-refund` Tempo показал trace `7005c182bc365fd5dce345ccfea0f440`, 12 спанов, 20.83 с. Это не текстовый список узлов.
+
+## Дашборды
+
+Папка Grafana `Triage`:
+
+- LLM Observability — токены, запросы, latency LLM.
+- Infrastructure — CPU по ядрам, GPU utilization и память.
+- Agent Behavior — `auto_reply` / `escalate`, категории, latency узлов.
+- Logs and Traces — поток логов, фильтр уровня и `request_id`, ссылка из `trace_id` в Tempo.
+
+Панели Errors и API usage missing показывают No data, если счётчик ни разу не увеличился. На этом прогоне ошибок не было и `usage` приходил в ответе.
+
+Процентили latency — оценка гистограммы по трём запросам. Стены этих запросов: `obs-billing` 45.5 с, `obs-refund` 20.8 с, `obs-injection` 5.4 с. p99 на панели может лежать на границе бакета и не равен среднему времени.
+
+## Запуск
+
+```powershell
+docker compose up -d
+python observability/host_exporter.py
+$env:PYTHONPATH = "src"
+$env:OLLAMA_URL = "http://127.0.0.1:11434/v1"
+$env:NO_PROXY = "localhost,127.0.0.1"
+$env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:4318"
+python -m triage_agent.run --hold --requests scripts/stability_tickets.jsonl
 ```
 
-## Metrics
+Остановка тех же процессов: `python observability/host_exporter.py --stop` и `python -m triage_agent.run --stop`. Повторный запуск отказывается стартовать, если pid-файл ещё живой. `scripts/observe_requests.py` только вызывает эту команду и сам порт 8001 не занимает.
 
-Шесть метрик. Имена совпадают с контрактом. В установленном `prometheus_client` счётчик с суффиксом `_total` в имени отдаётся наружу один раз, без `triage_requests_total_total`. Это чтение исходника библиотеки, не ответ живого `/metrics`.
+Prometheus хранит TSDB в томе `prometheus_data`, Loki — в `loki_data`, Tempo — в `tempo_data`. Пересоздание контейнера эти каталоги не стирает.
 
-| Имя | Тип | Labels | Где растёт | Что измеряет | Где видно |
-|---|---|---|---|---|---|
-| `triage_requests_total` | Counter | `category`, `action` | `record_outcome` в конце `graph.invoke` | Завершённые обращения | Grafana «Requests», «Requests by category», «Requests by action», «Drafts» |
-| `triage_request_duration_seconds` | Histogram | `node` | `observe_node` в `run_node` | Секунды на узел: security, router, planner, executor, critic, escalate | Grafana «Node latency p95» по `_bucket` |
-| `triage_llm_tokens_total` | Counter | `model`, `kind` (`input` или `output`) | `record_tokens` в `chat_json`, один раз на вызов | Токены. В mock модель подписана `mock`, число — длина текста // 4 | Grafana «Tokens in», «Tokens out», «Token rate by model» |
-| `triage_llm_cost_usd_total` | Counter | `model` | тот же `record_tokens` | Цена вызова. При нулевой цене ряд всё равно создаётся через `inc(0)` | Grafana «Cost USD» |
-| `triage_escalation_total` | Counter | `reason` | `record_outcome`, только если `action=escalate` | Эскалации. Пустая причина пишется как `other` | Grafana «Escalation share», «Escalations by reason»; алерт `HighEscalationRate` |
-| `triage_critic_reject_total` | Counter | нет | `record_outcome`, только если причина ровно `policy_violation` | Отказ по политике, не любая эскалация | Grafana «Critic rejects»; алерт `CriticRejects` |
+Проверка:
 
-Категория и действие есть. Latency узла есть. Токены и стоимость есть. Эскалации и отказ Critic есть.
+- http://localhost:9095/targets — `triage-agent` и `windows-host` в состоянии UP.
+- http://localhost:3002 — дашборды папки Triage, интервал Last 30 minutes.
+- http://localhost:3100 — запрос `{job="triage-agent"}`.
+- http://localhost:3200/api/search — сервис `triage-agent`.
+- http://localhost:9093 — Alertmanager.
 
-Отдельного счётчика ошибок нет. Сбой JSON у Router становится `parse_error` и эскалацией, сбой Planner оставляет запасной запрос, сбой Critic помечает черновик. В лог это не пишется.
+Скриншоты этого прогона: `docs/observability/screenshots/`.
 
-Использования инструментов в Prometheus нет. Список вызовов остаётся в поле ответа `tool_calls`: имя, аргументы, `ok`. В метрику он не переводится.
+## Алерты
 
-Инфраструктуры в конфиге нет. Нет node exporter, cAdvisor и GPU exporter, поэтому CPU, RAM и GPU не снимаются. Нет scrape Ollama и нет blackbox-проверок Prometheus, Grafana и Alertmanager. Доступность Ollama смотрит только CLI `--check-ollama`, и этот вызов метрику не обновляет. Healthcheck в Compose есть у Postgres, ClickHouse и Redis профиля Langfuse. Это проверка Docker, не ряд Prometheus и не алерт.
-
-## Logs
-
-Централизованного хранилища логов нет. Loki и файла журнала в проекте нет. Приложение не вызывает `logging.basicConfig`.
-
-Единственные записи через `logging` — `logger.warning`, и каждое такое сообщение пишется один раз за процесс:
-
-- Langfuse: нет SDK, клиент не стартовал, span не открылся или не закрылся, `flush` не прошёл. Текст фиксированный, без ключей и без исключения;
-- память: SQLite не прочитан или не записан. Без текста тикета.
-
-`ticket_id` в этих строках нет. Связать warning с обращением по журналу нельзя. В span metadata `ticket_id` есть, но только если трейс вообще ушёл.
-
-Ошибки LLM и инструментов в журнал не пишутся. CLI печатает готовый JSON в stdout и короткие ошибки Ollama в stderr. Evals печатают сводку в stdout и `ticket_id` с причиной провала в stderr. Это вывод процесса, не система логов.
-
-Секреты в warning не подставляются. Тело тикета в warning не пишется. stdout CLI содержит черновик и `ticket_id`.
-
-## Traces
-
-Трейс — это Langfuse, не строка лога.
-
-`graph.invoke` открывает span `triage` с metadata `ticket_id`. Каждый узел через `run_node` открывает span со своим именем и тем же `ticket_id`. Других атрибутов код не передаёт: нет категории, черновика, аргументов инструментов и имени модели.
-
-Включение по коду: оба ключа `LANGFUSE_PUBLIC_KEY` и `LANGFUSE_SECRET_KEY` непустые, пакет `langfuse` установлен, клиент создался. Иначе span ничего не делает, а узел выполняется как обычно. Исключение узла наружу пробрасывается. После ответа вызывается `flush`.
-
-Сейчас этого нет. Профиль Compose описан и не запускался. SDK не установлен. Ключей проекта нет. Реальные трассировки не проверялись. Вызов `start_as_current_observation` относится к API, который ограничение `langfuse>=2.0` не закрепляет; совместимость версии не проверена.
-
-Хранение, когда профиль поднят и ключи заданы: UI Langfuse на `:3000`, данные в томах Postgres, ClickHouse, логов ClickHouse, Redis и MinIO этого профиля. Без ключей записей нет. Что клиент реально дописывает дочерние span к `triage`, кодом не проверено: живой Langfuse не запускался.
-
-Если Langfuse недоступен после старта клиента, сбой открытия, закрытия или flush даёт одно warning. Ответ по тикету из-за этого не меняется.
-
-## Agent trajectories
-
-Траектория — порядок узлов и инструментов в одном прогоне, не distributed trace.
-
-Граф всегда входит в `security`. Дальше:
-
-- инъекция → `escalate` с `security_block`, без модели и без черновика;
-- ошибка разбора Router → `escalate` с `parse_error`;
-- иначе `planner` → `executor` → `critic`;
-- Critic при `policy_violation`, `needs_human` или уверенности ниже `CONFIDENCE_THRESHOLD` ставит `action=escalate`, и узел `escalate` вызывает инструмент `escalate`;
-- иначе ребро ведёт в конец графа, инструмент `escalate` не вызывается.
-
-Инструменты по пути черновика: `search_kb`, `create_draft`, `check_policy`. Промежуточные решения остаются в `TicketState`: категория, план, `kb_query`, цитаты, `policy_check`. В публичный словарь из этого попадают категория, действие, причина, черновик, цитаты, `policy_check`, `tool_calls`, `latency_ms` и `token_usage`. План и `memory_hits` наружу не копируются.
-
-Пока Langfuse выключен, траектория видна в JSON ответа и в `latency_ms` по узлам. Это не трейс.
-
-## Alerting
-
-Два правила в `infra/prometheus/alerts.yml`. Prometheus шлёт их на `alertmanager:9093`.
-
-| Alert | Условие | Сколько держится |
-|---|---|---|
-| `HighEscalationRate` | доля `rate` эскалаций к `rate` обращений за 10 минут больше 0.5 | 5 минут |
-| `CriticRejects` | прирост `triage_critic_reject_total` за 15 минут не меньше 3 | 1 минута |
-
-Оба с меткой `severity: warning`.
-
-Receiver один: `local-null`. У него нет email, Slack, webhook и любого другого канала. Alertmanager запущен и проверен: HTTP готов, оба правила загружены и неактивны, пока агент не отдаёт метрики. Уведомления по этой конфигурации не уходят. Тестовый алерт не отправлялся, поэтому приём конкретного события внутри процесса не проверялся.
-
-Алертов на ошибку LLM, latency, недоступность Ollama и ошибку инструмента нет.
-
-`CriticRejects` на текущем экспериментальном датасете из 200 тикетов не из чего расти: золотого `policy_violation` нет, а счётчик увеличивается только на этой причине. `evals/results/ollama-config1-qwen-author.json` — Qwen author + Llama critic, 200 тикетов. `evals/results/ollama-config2-llama-author.json` — Llama author + Qwen critic, 200 тикетов. `evals/results/ollama-config3-mistral-author.json` — Mistral author + Llama critic, 200 тикетов. `evals/results/latest.json` — восстановленная копия результата конфигурации 2, не последний по времени прогон и не результат Mistral. `evals/results/mock-200.json` — отдельный mock-прогон на 200 тикетах. `evals/results/latest.before-final.json` — резервная копия старого mock-результата на 20 тикетах.
-
-## Dashboards
-
-Оба файла лежат в `infra/grafana/dashboards` и подхватываются провижинингом в папку Triage. Источник данных — Prometheus с uid `prometheus`. Запросы ссылаются на имена, которые есть в коде.
-
-**Triage LLM usage** (`uid: triage-llm`): сумма входных токенов, сумма выходных, сумма стоимости, число обращений, скорость токенов по `model` и `kind`, p95 latency узла.
-
-**Triage agent behavior** (`uid: triage-agent`): доля эскалаций, число отказов Critic, число черновиков, обращения по категории, эскалации по причине, скорость обращений по действию.
-
-В живой Grafana оба дашборда открываются в папке Triage, в каждом по 6 панелей. Запросы к Prometheus выполняются и возвращают пустой ряд, пока цель агента DOWN.
-
-Панелей CPU, RAM, GPU и статуса Ollama нет. Добавлять их без источника данных нельзя: они были бы пустыми.
-
-Панели «Requests by category» и «Escalations by reason» показывают накопительный счётчик, не скорость. Для общего числа обращений это ожидаемо. p95 latency появится на графике только после нескольких scrape: `rate` по гистограмме на одном тикете почти ничего не рисует.
-
-## Связь с Evals
-
-`evals/run_evals.py` вызывает тот же `graph.invoke`, значит те же функции обновляют счётчики и, при ключах, те же span.
-
-Связка с Prometheus есть только если порт метрик не ноль. Скрипт сам ставит `0`, когда порт не задан ни в оболочке, ни в `.env`. Тогда `/metrics` не слушается, и Grafana за этот прогон пустая. Чтобы ряд появился, перед запуском нужен `TRIAGE_METRICS_PORT=8000` и живой Prometheus.
-
-JSON `evals/results/latest.json` — снимок точностей и средних latency/tokens. Он в Prometheus не импортируется. Точность routing в Grafana не нарисована: для неё нет счётчика «попадание в эталон».
-
-Langfuse, если включён на время evals, хранит span прогона, а не файл результата.
-
-Подробности формул — в `docs/evals.md`.
-
-## Хранение данных
-
-| Данные | Где |
-|---|---|
-| Счётчики живого процесса | память процесса, пока он слушает `/metrics`. После выхода процесса ряд на `:8000` пропадает |
-| История Prometheus | файлы внутри контейнера. Тома под данные Prometheus в Compose нет, пересоздание контейнера историю стирает |
-| Дашборды | JSON в репозитории, Grafana только показывает |
-| Алерты | правила в репозитории. Состояние Alertmanager без своего тома не сохраняется |
-| Трейсы | тома `langfuse_postgres_data`, `langfuse_clickhouse_data`, `langfuse_clickhouse_logs`, `langfuse_redis_data`, `langfuse_minio_data`, и только при запущенном профиле и ключах |
-| Логи | stderr текущего процесса, никуда не складываются |
-| Отчёт evals | `evals/results/latest.json` на хосте сейчас совпадает с восстановленной конфигурацией 2. Следующий прогон снова перезапишет этот файл. Три прогона Ollama и mock лежат отдельными файлами |
+В Prometheus загружены правила `HighEscalationRate`, `CriticRejects`, `HighLatency`, `HighErrorRate`, `AgentDown`, `TargetDown`, `HighCPU`. На момент снимка ни одна группа не была активна: обе цели UP, пороги latency и CPU не держались нужное время. Получатель Alertmanager — `local-null`. Почты, Slack и webhook нет, внешняя доставка не проверялась.
 
 ## Ограничения
 
-Prometheus, Alertmanager и Grafana запущены и проверены. Рядов с агента нет: цель `triage-agent` DOWN. Langfuse не запускался. По конфигурации уже видно следующее.
-
-- Уведомления не уходят: receiver `local-null` пустой.
-- CPU, RAM, GPU и доступность Ollama не измеряются.
-- Ошибки LLM и инструментов не имеют своего счётчика и не пишутся в журнал с `ticket_id`.
-- Вызовы инструментов видны в JSON ответа, не в Grafana.
-- Обычный evals с портом 0 не кормит Prometheus.
-- История Prometheus не переживёт новый контейнер без тома.
-- Скриншоты заполненных дашбордов, token usage, latency, CPU/GPU, логов и трейсов появятся только после реального запуска. В этот документ они не вставлены.
-
-Минимальные исправления, которые имеет смысл сделать отдельно и которые здесь не делались:
-
-1. Назначить Alertmanager получателя, если уведомление вообще нужно. Пустой receiver честно ничего не шлёт.
-2. Повесить том на данные Prometheus, если история должна сохраняться.
-3. Не добавлять панели CPU и GPU, пока нет exporter. Иначе график будет пустым по построению.
-4. Сервисы Prometheus, Alertmanager и Grafana уже подняты. Чтобы панели показали данные, нужен агент с портом 8000 и несколько тикетов. Логи смотреть в stderr процесса. Трейсы смотреть в Langfuse только после запуска профиля, установки SDK и ключей проекта. Пока агент не запущен, а профиль Langfuse не проверен, ряды и трассировки считать подтверждёнными нельзя.
+- Тома `prometheus_data`, `loki_data` и `tempo_data` сохраняют историю после пересоздания. Первое подключение тома начинает запись заново: ряды, которые жили только в файловой системе контейнера, в том не переносятся.
+- Температура и потребление GPU не измеряются.
+- RAM хоста — панель Host RAM на дашборде Infrastructure.
+- Нулевое число ошибок не рисуется нулём, пока счётчик не увеличится хотя бы один раз.
+- Langfuse не используется.
+- Исторические JSON в `evals/results/` этим прогоном не менялись и к этим панелям не относятся.

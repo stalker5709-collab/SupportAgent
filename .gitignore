@@ -20,6 +20,10 @@ venv/
 .env
 config.toml
 
+# Agent logs and process ids. The directory is mounted into Promtail; neither is source.
+logs/*.jsonl
+logs/*.pid
+
 # Databases
 *.sqlite
 *.sqlite-journal

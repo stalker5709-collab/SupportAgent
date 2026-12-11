@@ -1,6 +1,6 @@
 # Support Ticket Triage Agent
 
-Репозиторий объединяет Agent Core и перенесённые Infrastructure, Evals и документы. Граница между ними — в [docs/integration.md](docs/integration.md). Документы в `docs/` и JSON в `evals/results/` описывают предыдущую реализацию и уже снятые измерения. На этом графе те измерения не повторялись.
+Репозиторий объединяет Agent Core и перенесённые Infrastructure, Evals и документы. Граница между ними — в [docs/integration.md](docs/integration.md). Текущий стек наблюдаемости описан в [docs/observability.md](docs/observability.md). Остальные документы в `docs/` и JSON в `evals/results/` описывают предыдущую реализацию и уже снятые измерения. На этом графе те измерения не повторялись.
 
 ## Agent Core
 
@@ -22,21 +22,28 @@ python -m triage_agent.run --subject "Проблема с возвратом" --
 
 `tests/test_smoke.py` вызывает живой граф и Ollama. В этой интеграции он не запускался.
 
-## Мониторинг
+## Observability
 
-Prometheus, Grafana и Alertmanager описаны в `docker-compose.yml`. Контейнера агента и Dockerfile нет: агент остаётся процессом на хосте.
+Как устроены метрики, логи и трассы, и что именно было видно на живом прогоне — в [docs/observability.md](docs/observability.md). Скриншоты дашбордов лежат в `docs/observability/screenshots/`.
 
 ```powershell
 docker compose up -d
+python observability/host_exporter.py
+$env:PYTHONPATH = "src"
+$env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:4318"
+$env:NO_PROXY = "localhost,127.0.0.1"
+python -m triage_agent.run --hold --requests scripts/stability_tickets.jsonl
 ```
 
-- Prometheus: http://localhost:9095, цель `host.docker.internal:8001`
-- Alertmanager: http://localhost:9093, получатель `local-null`, наружу уведомления не уходят
-- Grafana: http://localhost:3002, дашборды `Triage LLM usage` и `Triage agent behavior`
+Без `--hold` CLI по-прежнему завершается после одного тикета: этого ждёт `tests/test_smoke.py`. Остановка: `python -m triage_agent.run --stop` и `python observability/host_exporter.py --stop`.
 
-В этой копии стек не запускался. Имена метрик на панелях совпадают с `src/triage_agent/metrics.py`. CPU, RAM и GPU не снимаются. У Prometheus нет тома данных.
+- Grafana: http://localhost:3002
+- Prometheus: http://localhost:9095
+- Alertmanager: http://localhost:9093
+- Loki: http://localhost:3100
+- Tempo: http://localhost:3200
 
-Профиль Langfuse в обычный `docker compose up -d` не входит. Клиента Langfuse в ядре нет, профиль здесь не запускался.
+Контейнера агента нет. Профиль Langfuse по-прежнему не входит в обычный запуск и клиентом ядра не используется. Alertmanager пишет в `local-null` и наружу ничего не отправляет. Температура и мощность GPU в счётчиках Windows не отдаются.
 
 ## Evals
 

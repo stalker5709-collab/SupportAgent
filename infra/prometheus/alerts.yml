@@ -19,3 +19,42 @@ groups:
           severity: warning
         annotations:
           summary: Critic rejected several drafts in 15 minutes
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(triage_request_latency_seconds_bucket[5m]))) > 60
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Request p95 latency is above 60 seconds
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(triage_errors_total[5m]))
+          /
+          clamp_min(sum(rate(triage_requests_total[5m])), 0.001)
+          > 0.2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 20 percent of requests hit an error
+      - alert: AgentDown
+        expr: up{job="triage-agent"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus cannot scrape the agent on port 8001
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: A Prometheus target is down
+      - alert: HighCPU
+        expr: max(windows_cpu_usage_percent{core="_Total"}) > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Windows host CPU is above 90 percent

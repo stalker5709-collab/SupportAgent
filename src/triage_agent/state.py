@@ -5,6 +5,7 @@ Action = Literal["auto_reply", "escalate", "needs_more_info"]
 
 class TicketState(TypedDict, total=False):
     ticket_id: str
+    request_id: str
     user_id: str
     subject: str
     body: str
