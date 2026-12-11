@@ -1,0 +1,21 @@
+groups:
+  - name: triage
+    rules:
+      - alert: HighEscalationRate
+        expr: |
+          sum(rate(triage_escalation_total[10m]))
+          /
+          clamp_min(sum(rate(triage_requests_total[10m])), 0.001)
+          > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than half of triage requests are escalated
+      - alert: CriticRejects
+        expr: sum(increase(triage_critic_reject_total[15m])) >= 3
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Critic rejected several drafts in 15 minutes

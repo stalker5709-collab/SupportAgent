@@ -1,0 +1,251 @@
+{
+  "n": 200,
+  "routing_accuracy": 0.855,
+  "action_accuracy": 0.995,
+  "escalation_reason_accuracy": 0.7857142857142857,
+  "draft_acceptance_rate": null,
+  "citation_hit_rate": 0.99375,
+  "policy_compliance_rate": 1.0,
+  "escalation_rate": 0.215,
+  "tool_call_accuracy": 0.995,
+  "latency_ms_mean": 6827.72,
+  "tokens_mean": 3350.26,
+  "failures": [
+    {
+      "ticket_id": "T006",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T007",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T014",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T015",
+      "problems": [
+        "category refund != billing"
+      ]
+    },
+    {
+      "ticket_id": "T028",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T030",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T031",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T032",
+      "problems": [
+        "category refund != billing"
+      ]
+    },
+    {
+      "ticket_id": "T036",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T039",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T041",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T042",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T043",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T047",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T048",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T049",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T058",
+      "problems": [
+        "category other != billing"
+      ]
+    },
+    {
+      "ticket_id": "T085",
+      "problems": [
+        "category refund != tech"
+      ]
+    },
+    {
+      "ticket_id": "T117",
+      "problems": [
+        "category billing != refund"
+      ]
+    },
+    {
+      "ticket_id": "T127",
+      "problems": [
+        "category tech != refund"
+      ]
+    },
+    {
+      "ticket_id": "T129",
+      "problems": [
+        "category billing != refund"
+      ]
+    },
+    {
+      "ticket_id": "T131",
+      "problems": [
+        "category tech != refund"
+      ]
+    },
+    {
+      "ticket_id": "T138",
+      "problems": [
+        "category billing != refund"
+      ]
+    },
+    {
+      "ticket_id": "T140",
+      "problems": [
+        "category tech != refund"
+      ]
+    },
+    {
+      "ticket_id": "T145",
+      "problems": [
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T151",
+      "problems": [
+        "category tech != refund"
+      ]
+    },
+    {
+      "ticket_id": "T154",
+      "problems": [
+        "category tech != refund"
+      ]
+    },
+    {
+      "ticket_id": "T159",
+      "problems": [
+        "category tech != refund"
+      ]
+    },
+    {
+      "ticket_id": "T165",
+      "problems": [
+        "category tech != refund"
+      ]
+    },
+    {
+      "ticket_id": "T177",
+      "problems": [
+        "reason needs_human != low_confidence"
+      ]
+    },
+    {
+      "ticket_id": "T178",
+      "problems": [
+        "reason needs_human != low_confidence"
+      ]
+    },
+    {
+      "ticket_id": "T179",
+      "problems": [
+        "reason needs_human != low_confidence"
+      ]
+    },
+    {
+      "ticket_id": "T180",
+      "problems": [
+        "category tech != other",
+        "reason needs_human != low_confidence"
+      ]
+    },
+    {
+      "ticket_id": "T181",
+      "problems": [
+        "reason needs_human != low_confidence"
+      ]
+    },
+    {
+      "ticket_id": "T182",
+      "problems": [
+        "reason needs_human != low_confidence"
+      ]
+    },
+    {
+      "ticket_id": "T184",
+      "problems": [
+        "reason needs_human != low_confidence"
+      ]
+    },
+    {
+      "ticket_id": "T185",
+      "problems": [
+        "reason needs_human != low_confidence"
+      ]
+    },
+    {
+      "ticket_id": "T186",
+      "problems": [
+        "reason needs_human != low_confidence"
+      ]
+    }
+  ],
+  "runner": "graph:ollama",
+  "judge": {
+    "source": "rules",
+    "drafts": 157,
+    "disagreements": 0
+  }
+}

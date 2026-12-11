@@ -1,0 +1,19 @@
+{
+  "n": 20,
+  "routing_accuracy": 1.0,
+  "action_accuracy": 1.0,
+  "escalation_reason_accuracy": 1.0,
+  "draft_acceptance_rate": 1.0,
+  "policy_compliance_rate": 1.0,
+  "escalation_rate": 0.15,
+  "tool_call_accuracy": 1.0,
+  "latency_ms_mean": 1.64,
+  "tokens_mean": 1266.75,
+  "failures": [],
+  "runner": "graph:mock",
+  "judge": {
+    "source": "rules",
+    "drafts": 17,
+    "disagreements": 0
+  }
+}

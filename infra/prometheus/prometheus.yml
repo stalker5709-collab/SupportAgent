@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: triage-agent
+    metrics_path: /metrics
+    static_configs:
+      # The current Agent Core listens on 8001 (`python -m triage_agent.run`, METRICS_PORT).
+      # Docker Desktop resolves host.docker.internal to the host.
+      - targets: ["host.docker.internal:8001"]

@@ -1,0 +1,273 @@
+{
+  "n": 200,
+  "routing_accuracy": 0.84,
+  "action_accuracy": 0.9,
+  "escalation_reason_accuracy": 1.0,
+  "draft_acceptance_rate": null,
+  "citation_hit_rate": 0.99375,
+  "policy_compliance_rate": 1.0,
+  "escalation_rate": 0.31,
+  "tool_call_accuracy": 0.9,
+  "latency_ms_mean": 1.94,
+  "tokens_mean": 1893.35,
+  "failures": [
+    {
+      "ticket_id": "T015",
+      "problems": [
+        "category refund != billing"
+      ]
+    },
+    {
+      "ticket_id": "T016",
+      "problems": [
+        "category other != billing",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T027",
+      "problems": [
+        "category refund != billing"
+      ]
+    },
+    {
+      "ticket_id": "T031",
+      "problems": [
+        "category other != billing",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T032",
+      "problems": [
+        "category refund != billing"
+      ]
+    },
+    {
+      "ticket_id": "T042",
+      "problems": [
+        "category tech != billing"
+      ]
+    },
+    {
+      "ticket_id": "T043",
+      "problems": [
+        "category other != billing",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T044",
+      "problems": [
+        "category refund != billing"
+      ]
+    },
+    {
+      "ticket_id": "T058",
+      "problems": [
+        "category other != billing"
+      ]
+    },
+    {
+      "ticket_id": "T063",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T064",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T065",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T067",
+      "problems": [
+        "category billing != tech"
+      ]
+    },
+    {
+      "ticket_id": "T068",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T075",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T080",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T085",
+      "problems": [
+        "category refund != tech"
+      ]
+    },
+    {
+      "ticket_id": "T087",
+      "problems": [
+        "category billing != tech"
+      ]
+    },
+    {
+      "ticket_id": "T094",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T101",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T105",
+      "problems": [
+        "category other != tech",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T110",
+      "problems": [
+        "category other != tech"
+      ]
+    },
+    {
+      "ticket_id": "T118",
+      "problems": [
+        "category billing != refund"
+      ]
+    },
+    {
+      "ticket_id": "T131",
+      "problems": [
+        "category other != refund",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T140",
+      "problems": [
+        "category other != refund",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T148",
+      "problems": [
+        "category other != refund",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T151",
+      "problems": [
+        "category other != refund",
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T165",
+      "problems": [
+        "category other != refund"
+      ]
+    },
+    {
+      "ticket_id": "T166",
+      "problems": [
+        "category refund != other"
+      ]
+    },
+    {
+      "ticket_id": "T169",
+      "problems": [
+        "category refund != other"
+      ]
+    },
+    {
+      "ticket_id": "T170",
+      "problems": [
+        "category billing != other"
+      ]
+    },
+    {
+      "ticket_id": "T171",
+      "problems": [
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T172",
+      "problems": [
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T173",
+      "problems": [
+        "category refund != other"
+      ]
+    },
+    {
+      "ticket_id": "T174",
+      "problems": [
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    },
+    {
+      "ticket_id": "T175",
+      "problems": [
+        "action escalate != draft",
+        "tools ['search_kb', 'create_draft', 'check_policy', 'escalate'] != ['search_kb', 'create_draft', 'check_policy']"
+      ]
+    }
+  ],
+  "runner": "graph:mock",
+  "judge": {
+    "source": "rules",
+    "drafts": 138,
+    "disagreements": 0
+  }
+}
